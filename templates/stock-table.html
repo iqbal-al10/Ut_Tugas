@@ -1,0 +1,491 @@
+<div class="stock-management fade-in">
+  <h2 class="page-title">
+    <i class="fas fa-boxes"></i> Manajemen Stok Bahan Ajar
+  </h2>
+
+  <!-- Filter Section -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fas fa-filter"></i> Filter & Sort</h3>
+    </div>
+    <div class="filter-section">
+      <div class="filter-group">
+        <label class="form-label">UT Daerah</label>
+        <select
+          class="form-control"
+          v-model="filters.upbjj"
+          @change="filters.kategori = ''"
+        >
+          <option value="">Semua UT Daerah</option>
+          <option v-for="upbjj in upbjjList" :value="upbjj">{{ upbjj }}</option>
+        </select>
+      </div>
+
+      <div class="filter-group" v-if="filters.upbjj">
+        <label class="form-label">Kategori</label>
+        <select class="form-control" v-model="filters.kategori">
+          <option value="">Semua Kategori</option>
+          <option v-for="kategori in filteredKategoriList" :value="kategori">
+            {{ kategori }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label class="form-label">Status Stok</label>
+        <select class="form-control" v-model="filters.status">
+          <option value="">Semua Status</option>
+          <option value="aman">Aman</option>
+          <option value="menipis">Menipis</option>
+          <option value="kosong">Kosong</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label class="form-label">Sort By</label>
+        <select
+          class="form-control"
+          v-model="sortBy"
+          @change="sortOrder = 'asc'"
+        >
+          <option value="judul">Nama Mata Kuliah</option>
+          <option value="kode">Kode MK</option>
+          <option value="qty">Jumlah Stok</option>
+          <option value="harga">Harga</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label class="form-label">Order</label>
+        <select class="form-control" v-model="sortOrder">
+          <option value="asc">A - Z / 0 - 9</option>
+          <option value="desc">Z - A / 9 - 0</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label class="form-label">&nbsp;</label>
+        <button class="btn btn-outline" @click="resetFilters">
+          <i class="fas fa-refresh"></i> Reset Filter
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <div class="card-header card-header-with-button">
+      <h3 class="card-title"><i class="fas fa-table"></i> Daftar Stok</h3>
+      <button class="btn btn-primary" @click="showAddItemForm">
+        <i class="fas fa-plus"></i> Tambah Stok
+      </button>
+    </div>
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th @click="sortByField('kode')" class="sortable-header">
+              Kode MK <i class="fas fa-sort"></i>
+            </th>
+            <th @click="sortByField('judul')" class="sortable-header">
+              Nama Mata Kuliah <i class="fas fa-sort"></i>
+            </th>
+            <th>Kategori</th>
+            <th>UT Daerah</th>
+            <th @click="sortByField('harga')" class="sortable-header">
+              Harga <i class="fas fa-sort"></i>
+            </th>
+            <th @click="sortByField('qty')" class="sortable-header">
+              Stok <i class="fas fa-sort"></i>
+            </th>
+            <th>Safety Stock</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="item in filteredStok"
+            :key="item.kode + '-' + item.upbjj"
+            class="slide-up"
+          >
+            <td><strong>{{ item.kode }}</strong></td>
+            <td>{{ item.judul }}</td>
+            <td>
+              <span class="category-badge">{{ item.kategori }}</span>
+            </td>
+            <td>{{ item.upbjj }}</td>
+            <td>{{ formatCurrency(item.harga) }}</td>
+            <td>
+              <span
+                :class="{'low-stock': item.qty < item.safety, 'out-of-stock': item.qty === 0}"
+              >
+                {{ item.qty }} buah
+              </span>
+            </td>
+            <td>{{ item.safety }} buah</td>
+            <td>
+              <status-badge
+                :qty="item.qty"
+                :safety="item.safety"
+                :catatan="item.catatanHTML"
+              ></status-badge>
+            </td>
+            <td>
+              <div class="action-buttons">
+                <button
+                  class="btn btn-sm btn-outline"
+                  @click="editItem(item)"
+                  title="Edit"
+                >
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button
+                  class="btn btn-sm btn-danger"
+                  @click="confirmDelete(item)"
+                  title="Hapus"
+                >
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="filteredStok.length === 0">
+            <td colspan="9" class="empty-state">
+              <i class="fas fa-inbox"></i>
+              <p>Tidak ada data stok yang sesuai dengan filter</p>
+              <button class="btn btn-outline" @click="resetFilters">
+                <i class="fas fa-refresh"></i> Reset Filter
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Add Form -->
+  <app-modal :show="showAddForm" title="Tambah Stok Baru" @close="closeModal">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">
+          Kode MK <span class="required-field">*</span>
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          v-model="formData.kode"
+          @keyup.enter="saveItem"
+          placeholder="Contoh: EKMA4116"
+          required
+        />
+        <div v-if="errors.kode" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.kode }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          Judul <span class="required-field">*</span>
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          v-model="formData.judul"
+          @keyup.enter="saveItem"
+          placeholder="Masukkan judul mata kuliah"
+          required
+        />
+        <div v-if="errors.judul" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.judul }}
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">
+          Kategori <span class="required-field">*</span>
+        </label>
+        <select class="form-control" v-model="formData.kategori" required>
+          <option value="">Pilih Kategori</option>
+          <option v-for="kategori in kategoriList" :value="kategori">
+            {{ kategori }}
+          </option>
+        </select>
+        <div v-if="errors.kategori" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.kategori }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          UT Daerah <span class="required-field">*</span>
+        </label>
+        <select class="form-control" v-model="formData.upbjj" required>
+          <option value="">Pilih UT Daerah</option>
+          <option v-for="upbjj in upbjjList" :value="upbjj">{{ upbjj }}</option>
+        </select>
+        <div v-if="errors.upbjj" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.upbjj }}
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Lokasi Rak</label>
+        <input
+          type="text"
+          class="form-control"
+          v-model="formData.lokasiRak"
+          @keyup.enter="saveItem"
+          placeholder="Contoh: R1-A3"
+        />
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          Harga <span class="required-field">*</span>
+        </label>
+        <input
+          type="number"
+          class="form-control"
+          v-model.number="formData.harga"
+          @keyup.enter="saveItem"
+          min="0"
+          step="1000"
+          placeholder="0"
+        />
+        <div v-if="errors.harga" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.harga }}
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">
+          Stok (Qty) <span class="required-field">*</span>
+        </label>
+        <input
+          type="number"
+          class="form-control"
+          v-model.number="formData.qty"
+          @keyup.enter="saveItem"
+          min="0"
+          placeholder="0"
+        />
+        <div v-if="errors.qty" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.qty }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          Safety Stock <span class="required-field">*</span>
+        </label>
+        <input
+          type="number"
+          class="form-control"
+          v-model.number="formData.safety"
+          @keyup.enter="saveItem"
+          min="0"
+          placeholder="0"
+        />
+        <div v-if="errors.safety" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.safety }}
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Catatan</label>
+      <textarea
+        class="form-control"
+        v-model="formData.catatanHTML"
+        @keyup.enter="saveItem"
+        placeholder="Catatan tambahan..."
+        rows="3"
+      ></textarea>
+    </div>
+    <template #footer>
+      <button class="btn btn-outline" @click="closeModal">
+        <i class="fas fa-times"></i> Batal
+      </button>
+      <button
+        class="btn btn-primary"
+        @click="saveItem"
+        :disabled="!isFormValid"
+      >
+        <i class="fas fa-save"></i> Simpan
+      </button>
+    </template>
+  </app-modal>
+
+  <!-- Modal Edit Form -->
+  <app-modal :show="showEditForm" title="Edit Stok" @close="closeModal">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">
+          Kode MK <span class="required-field">*</span>
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          v-model="formData.kode"
+          @keyup.enter="saveItem"
+          required
+        />
+        <div v-if="errors.kode" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.kode }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          Judul <span class="required-field">*</span>
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          v-model="formData.judul"
+          @keyup.enter="saveItem"
+          required
+        />
+        <div v-if="errors.judul" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.judul }}
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">
+          Kategori <span class="required-field">*</span>
+        </label>
+        <select class="form-control" v-model="formData.kategori" required>
+          <option value="">Pilih Kategori</option>
+          <option v-for="kategori in kategoriList" :value="kategori">
+            {{ kategori }}
+          </option>
+        </select>
+        <div v-if="errors.kategori" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.kategori }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          UT Daerah <span class="required-field">*</span>
+        </label>
+        <select class="form-control" v-model="formData.upbjj" required>
+          <option value="">Pilih UT Daerah</option>
+          <option v-for="upbjj in upbjjList" :value="upbjj">{{ upbjj }}</option>
+        </select>
+        <div v-if="errors.upbjj" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.upbjj }}
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Lokasi Rak</label>
+        <input
+          type="text"
+          class="form-control"
+          v-model="formData.lokasiRak"
+          @keyup.enter="saveItem"
+        />
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          Harga <span class="required-field">*</span>
+        </label>
+        <input
+          type="number"
+          class="form-control"
+          v-model.number="formData.harga"
+          @keyup.enter="saveItem"
+          min="0"
+          step="1000"
+        />
+        <div v-if="errors.harga" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.harga }}
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">
+          Stok (Qty) <span class="required-field">*</span>
+        </label>
+        <input
+          type="number"
+          class="form-control"
+          v-model.number="formData.qty"
+          @keyup.enter="saveItem"
+          min="0"
+        />
+        <div v-if="errors.qty" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.qty }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          Safety Stock <span class="required-field">*</span>
+        </label>
+        <input
+          type="number"
+          class="form-control"
+          v-model.number="formData.safety"
+          @keyup.enter="saveItem"
+          min="0"
+        />
+        <div v-if="errors.safety" class="form-message error-message">
+          <i class="fas fa-exclamation-circle"></i> {{ errors.safety }}
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Catatan</label>
+      <textarea
+        class="form-control"
+        v-model="formData.catatanHTML"
+        @keyup.enter="saveItem"
+        rows="3"
+      ></textarea>
+    </div>
+    <template #footer>
+      <button class="btn btn-outline" @click="closeModal">
+        <i class="fas fa-times"></i> Batal
+      </button>
+      <button
+        class="btn btn-primary"
+        @click="saveItem"
+        :disabled="!isFormValid"
+      >
+        <i class="fas fa-save"></i> Simpan Perubahan
+      </button>
+    </template>
+  </app-modal>
+
+  <!-- Modal Delete Confirmation -->
+  <app-modal
+    :show="showDeleteConfirm"
+    title="Konfirmasi Hapus"
+    @close="showDeleteConfirm = false"
+  >
+    <div class="delete-confirmation">
+      <div class="warning-icon">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <h4>Konfirmasi Penghapusan</h4>
+      <p>Apakah Anda yakin ingin menghapus stok untuk mata kuliah:</p>
+      <p class="item-to-delete">
+        <strong>{{ itemToDelete?.judul }}</strong>
+      </p>
+      <p class="warning-text">
+        <i class="fas fa-exclamation-circle"></i> Tindakan ini tidak dapat
+        dibatalkan
+      </p>
+    </div>
+    <template #footer>
+      <button class="btn btn-outline" @click="showDeleteConfirm = false">
+        <i class="fas fa-times"></i> Batal
+      </button>
+      <button class="btn btn-danger" @click="deleteItem">
+        <i class="fas fa-trash"></i> Hapus
+      </button>
+    </template>
+  </app-modal>
+</div>

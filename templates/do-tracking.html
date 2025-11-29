@@ -1,0 +1,371 @@
+<div class="fade-in">
+  <h2 class="page-title">
+    <i class="fas fa-shipping-fast"></i> Tracking Delivery Order
+  </h2>
+
+  <!-- Pencarian -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fas fa-search"></i> Pencarian DO</h3>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-barcode"></i> Nomor DO
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Masukkan nomor DO (contoh: DO2025-0001)"
+            v-model="searchDo"
+            @keyup.enter="searchTracking"
+            @keyup.esc="clearSearch"
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label"> <i class="fas fa-id-card"></i> NIM </label>
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Masukkan NIM"
+            v-model="searchNim"
+            @keyup.enter="searchTracking"
+            @keyup.esc="clearSearch"
+          />
+        </div>
+      </div>
+      <div class="form-group search-actions">
+        <button class="btn btn-primary" @click="searchTracking">
+          <i class="fas fa-search"></i> Cari Tracking
+        </button>
+        <button class="btn btn-outline" @click="clearSearch">
+          <i class="fas fa-times"></i> Hapus Pencarian
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Input DO Baru -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fas fa-plus-circle"></i> Input DO Baru
+      </h3>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-hashtag"></i> Nomor DO
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            :value="newDo.noDo"
+            readonly
+            style="background: rgba(255, 255, 255, 0.1); color: var(--gray-400)"
+          />
+          <div class="form-message info-message">
+            <i class="fas fa-info-circle"></i> Nomor DO akan tergenerate
+            otomatis
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-id-card"></i> NIM
+            <span class="required-field">*</span>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            v-model="newDo.nim"
+            placeholder="Masukkan NIM (minimal 9 angka)"
+            :class="{ 'error-border': errors.nim }"
+          />
+          <div v-if="errors.nim" class="form-message error-message">
+            <i class="fas fa-exclamation-circle"></i> {{ errors.nim }}
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-user"></i> Nama
+            <span class="required-field">*</span>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            v-model="newDo.nama"
+            placeholder="Masukkan nama lengkap"
+            :class="{ 'error-border': !newDo.nama && formTouched }"
+          />
+          <div
+            v-if="!newDo.nama && formTouched"
+            class="form-message error-message"
+          >
+            <i class="fas fa-exclamation-circle"></i> Nama harus diisi
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-shipping-fast"></i> Ekspedisi
+            <span class="required-field">*</span>
+          </label>
+          <select
+            class="form-control"
+            v-model="newDo.ekspedisi"
+            :class="{ 'error-border': !newDo.ekspedisi && formTouched }"
+          >
+            <option value="">Pilih Ekspedisi</option>
+            <option
+              v-for="eks in pengirimanList"
+              :key="eks.kode"
+              :value="eks.nama"
+            >
+              {{ eks.nama }}
+            </option>
+          </select>
+          <div
+            v-if="!newDo.ekspedisi && formTouched"
+            class="form-message error-message"
+          >
+            <i class="fas fa-exclamation-circle"></i> Ekspedisi harus dipilih
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-box"></i> Paket Bahan Ajar
+            <span class="required-field">*</span>
+          </label>
+          <select
+            class="form-control"
+            v-model="newDo.paket"
+            @change="updatePaketDetail"
+            :class="{ 'error-border': !newDo.paket && formTouched }"
+          >
+            <option value="">Pilih Paket</option>
+            <option v-for="p in paketData" :key="p.kode" :value="p.kode">
+              {{ p.kode }} - {{ p.nama }}
+            </option>
+          </select>
+          <div
+            v-if="!newDo.paket && formTouched"
+            class="form-message error-message"
+          >
+            <i class="fas fa-exclamation-circle"></i> Paket harus dipilih
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-calendar"></i> Tanggal Kirim
+            <span class="required-field">*</span>
+          </label>
+          <input
+            type="date"
+            class="form-control"
+            v-model="newDo.tanggalKirim"
+            :min="getCurrentDate()"
+            :class="{ 'error-border': errors.tanggalKirim }"
+          />
+          <div v-if="errors.tanggalKirim" class="form-message error-message">
+            <i class="fas fa-exclamation-circle"></i> {{ errors.tanggalKirim }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Detail Paket -->
+      <div v-if="selectedPaket" class="form-group">
+        <label class="form-label">Detail Paket:</label>
+        <div class="detail-card">
+          <p class="detail-title">
+            <strong>{{ selectedPaket.nama }}</strong>
+          </p>
+          <div class="form-row">
+            <div class="form-group">
+              <p class="detail-item">
+                <i class="fas fa-book"></i> Mata Kuliah:
+              </p>
+              <ul class="course-list">
+                <li v-for="mk in selectedPaket.isi" :key="mk">{{ mk }}</li>
+              </ul>
+            </div>
+            <div class="form-group">
+              <p class="detail-item">
+                <i class="fas fa-money-bill-wave"></i> Harga:
+                <strong>{{ formatCurrency(selectedPaket.harga) }}</strong>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          <i class="fas fa-receipt"></i> Total Harga
+        </label>
+        <input
+          type="text"
+          class="form-control total-price"
+          :value="formatCurrency(newDo.total)"
+          readonly
+        />
+      </div>
+
+      <div class="form-group form-actions">
+        <button
+          class="btn btn-success"
+          @click="addNewDo"
+          :disabled="!isDoFormValid || isSubmitting"
+        >
+          <i class="fas fa-plus" v-if="!isSubmitting"></i>
+          <i class="fas fa-spinner fa-spin" v-if="isSubmitting"></i>
+          {{ isSubmitting ? 'Memproses...' : 'Tambah DO' }}
+        </button>
+        <button class="btn btn-outline" @click="resetDoForm">
+          <i class="fas fa-refresh"></i> Reset Form
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hasil Pencarian -->
+  <div class="card" v-if="searchResults.length > 0">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fas fa-list"></i> Hasil Pencarian
+        <span class="result-count"
+          >({{ searchResults.length }} hasil ditemukan)</span
+        >
+      </h3>
+    </div>
+    <div class="tracking-results">
+      <div
+        v-for="result in searchResults"
+        :key="result.noDo"
+        class="tracking-result slide-up"
+      >
+        <div class="result-header">
+          <h4 class="do-number">
+            <i class="fas fa-barcode"></i> DO: {{ result.noDo }}
+          </h4>
+          <div :class="['status-badge', getStatusClass(result.status)]">
+            <i :class="getStatusIcon(result.status)"></i>
+            {{ result.status }}
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <p class="info-item"><strong>NIM:</strong> {{ result.nim }}</p>
+            <p class="info-item"><strong>Nama:</strong> {{ result.nama }}</p>
+          </div>
+          <div class="form-group">
+            <p class="info-item">
+              <strong>Ekspedisi:</strong> {{ result.ekspedisi }}
+            </p>
+            <p class="info-item">
+              <strong>Tanggal Kirim:</strong> {{ formatDate(result.tanggalKirim)
+              }}
+            </p>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <p class="info-item"><strong>Paket:</strong> {{ result.paket }}</p>
+          </div>
+          <div class="form-group">
+            <p class="info-item">
+              <strong>Total:</strong> {{ formatCurrency(result.total) }}
+            </p>
+          </div>
+        </div>
+
+        <div class="progress-section">
+          <h5 class="progress-title">
+            <i class="fas fa-route"></i> Riwayat Perjalanan:
+          </h5>
+          <div class="progress-timeline">
+            <div
+              v-for="(step, index) in result.perjalanan"
+              :key="index"
+              class="progress-step"
+            >
+              <div class="step-icon">
+                <i class="fas fa-circle"></i>
+              </div>
+              <div class="step-content">
+                <div class="step-time">
+                  <i class="fas fa-clock"></i> {{ formatDateTime(step.waktu) }}
+                </div>
+                <div class="step-description">{{ step.keterangan }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button class="btn btn-primary" @click="showAddProgressModal(result)">
+            <i class="fas fa-plus"></i> Tambah Progress
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div
+    v-if="searchResults.length === 0 && (searchDo || searchNim)"
+    class="card empty-state-card"
+  >
+    <div class="empty-state">
+      <i class="fas fa-search"></i>
+      <h3>Data tidak ditemukan</h3>
+      <p>Silakan coba dengan nomor DO atau NIM yang berbeda</p>
+      <button class="btn btn-outline" @click="clearSearch">
+        <i class="fas fa-times"></i> Hapus Pencarian
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Progress Pengiriman -->
+  <app-modal
+    :show="showProgressModal"
+    title="Tambah Progress Pengiriman"
+    @close="showProgressModal = false"
+  >
+    <div class="form-group">
+      <label class="form-label">
+        Keterangan <span class="required-field">*</span>
+      </label>
+      <input
+        type="text"
+        class="form-control"
+        v-model="newProgress.keterangan"
+        placeholder="Masukkan keterangan progress pengiriman"
+        @keyup.enter="addProgress"
+      />
+      <div class="form-message info-message">
+        <i class="fas fa-info-circle"></i>
+        Contoh: Paket diterima di gudang, Paket dalam perjalanan, Paket telah
+        sampai di tujuan
+      </div>
+    </div>
+    <template #footer>
+      <button class="btn btn-outline" @click="showProgressModal = false">
+        <i class="fas fa-times"></i> Batal
+      </button>
+      <button
+        class="btn btn-primary"
+        @click="addProgress"
+        :disabled="!newProgress.keterangan"
+      >
+        <i class="fas fa-save"></i> Simpan Progress
+      </button>
+    </template>
+  </app-modal>
+</div>

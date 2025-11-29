@@ -1,0 +1,308 @@
+<div class="fade-in">
+  <h2 class="page-title">
+    <i class="fas fa-shopping-cart"></i> Pemesanan Bahan Ajar
+  </h2>
+
+  <!-- Success Message -->
+  <div v-if="successMessage" class="card success-card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fas fa-check-circle"></i> Pesanan Berhasil
+      </h3>
+    </div>
+    <div class="modal-body">
+      <p class="success-text">{{ successMessage }}</p>
+      <p class="success-subtext">
+        Terima kasih telah memesan bahan ajar di Universitas Terbuka.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fas fa-file-alt"></i> Form Pemesanan</h3>
+    </div>
+
+    <div class="modal-body">
+      <!-- Row 1: NIM dan Nama -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-id-card"></i> NIM
+            <span class="required-field">*</span>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            v-model="order.nim"
+            placeholder="Masukkan NIM (minimal 9 angka)"
+            @keyup="validateNIMField(order.nim)"
+            @keyup.enter="handleKeyPress"
+            maxlength="20"
+            :class="{ 'error-border': errors.nim }"
+          />
+          <div v-if="errors.nim" class="form-message error-message">
+            <i class="fas fa-exclamation-circle"></i> {{ errors.nim }}
+          </div>
+          <div
+            v-else-if="order.nim && validateNIM(order.nim)"
+            class="form-message success-message"
+          >
+            <i class="fas fa-check-circle"></i> NIM valid
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-user"></i> Nama Lengkap
+            <span class="required-field">*</span>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            v-model="order.nama"
+            placeholder="Masukkan nama lengkap"
+            @keyup.enter="handleKeyPress"
+            :class="{ 'error-border': !order.nama && formTouched }"
+          />
+          <div
+            v-if="!order.nama && formTouched"
+            class="form-message error-message"
+          >
+            <i class="fas fa-exclamation-circle"></i> Nama lengkap harus diisi
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: UT Daerah dan Mata Kuliah -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-map-marker-alt"></i> UT Daerah
+            <span class="required-field">*</span>
+          </label>
+          <select
+            class="form-control"
+            v-model="order.upbjj"
+            :class="{ 'error-border': !order.upbjj && formTouched }"
+          >
+            <option value="">Pilih UT Daerah</option>
+            <option v-for="daerah in upbjjList" :key="daerah" :value="daerah">
+              {{ daerah }}
+            </option>
+          </select>
+          <div
+            v-if="!order.upbjj && formTouched"
+            class="form-message error-message"
+          >
+            <i class="fas fa-exclamation-circle"></i> UT Daerah harus dipilih
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-book"></i> Mata Kuliah
+            <span class="required-field">*</span>
+          </label>
+          <select
+            class="form-control"
+            v-model="order.mataKuliah"
+            @change="updateMataKuliahDetail"
+            :disabled="!order.upbjj"
+            :class="{ 'error-border': !order.mataKuliah && formTouched }"
+          >
+            <option value="">Pilih Mata Kuliah</option>
+            <option
+              v-for="item in filteredStok"
+              :key="item.kode"
+              :value="item.kode"
+              :disabled="item.qty === 0"
+            >
+              {{ item.kode }} - {{ item.judul }} ({{ item.qty }} tersedia)
+            </option>
+          </select>
+          <div v-if="!order.upbjj" class="form-message info-message">
+            <i class="fas fa-info-circle"></i> Pilih UT Daerah terlebih dahulu
+          </div>
+          <div
+            v-else-if="!order.mataKuliah && formTouched"
+            class="form-message error-message"
+          >
+            <i class="fas fa-exclamation-circle"></i> Mata kuliah harus dipilih
+          </div>
+        </div>
+      </div>
+
+      <!-- Detail Mata Kuliah -->
+      <div v-if="selectedMataKuliah" class="form-group">
+        <label class="form-label">Detail Mata Kuliah:</label>
+        <div class="detail-card">
+          <div class="form-row">
+            <div class="form-group">
+              <p class="detail-title">
+                <strong>{{ selectedMataKuliah.judul }}</strong>
+              </p>
+              <p class="detail-item">
+                <i class="fas fa-tag"></i> Kategori: {{
+                selectedMataKuliah.kategori }}
+              </p>
+              <p class="detail-item">
+                <i class="fas fa-map-marker-alt"></i> Lokasi: {{
+                selectedMataKuliah.upbjj }}
+              </p>
+              <p class="detail-item">
+                <i class="fas fa-archive"></i> Lokasi Rak: {{
+                selectedMataKuliah.lokasiRak || '-' }}
+              </p>
+            </div>
+            <div class="form-group">
+              <p class="detail-item">
+                <i class="fas fa-money-bill-wave"></i> Harga:
+                <strong>{{ formatCurrency(selectedMataKuliah.harga) }}</strong>
+              </p>
+              <p class="detail-item">
+                <i class="fas fa-box"></i> Stok Tersedia:
+                <strong>{{ selectedMataKuliah.qty }} buah</strong>
+              </p>
+              <p class="detail-item">
+                <i class="fas fa-shield-alt"></i> Safety Stock:
+                <strong>{{ selectedMataKuliah.safety }} buah</strong>
+              </p>
+              <status-badge
+                :qty="selectedMataKuliah.qty"
+                :safety="selectedMataKuliah.safety"
+                :catatan="selectedMataKuliah.catatanHTML"
+              ></status-badge>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Jumlah dan Total -->
+      <div class="form-row" v-if="selectedMataKuliah">
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-calculator"></i> Jumlah Pesan
+            <span class="required-field">*</span>
+          </label>
+          <input
+            type="number"
+            class="form-control"
+            v-model.number="order.jumlah"
+            :max="selectedMataKuliah.qty"
+            min="1"
+            @keyup.enter="handleKeyPress"
+            :class="{ 'error-border': order.jumlah > selectedMataKuliah.qty }"
+          />
+          <div class="form-message info-message">
+            Maksimal: {{ selectedMataKuliah.qty }} buah
+          </div>
+          <div
+            v-if="order.jumlah > selectedMataKuliah.qty"
+            class="form-message error-message"
+          >
+            <i class="fas fa-exclamation-triangle"></i> Jumlah pesanan melebihi
+            stok yang tersedia
+          </div>
+          <div
+            v-else-if="order.jumlah <= 0 && formTouched"
+            class="form-message error-message"
+          >
+            <i class="fas fa-exclamation-circle"></i> Jumlah pesanan harus lebih
+            dari 0
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <i class="fas fa-receipt"></i> Total Harga
+          </label>
+          <input
+            type="text"
+            class="form-control total-price"
+            :value="formatCurrency(order.total)"
+            readonly
+          />
+          <div v-if="order.total > 0" class="price-breakdown">
+            {{ order.jumlah }} × {{ formatCurrency(selectedMataKuliah.harga) }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <div class="form-group submit-section">
+        <button
+          class="btn btn-success btn-submit"
+          @click="submitOrder"
+          :disabled="!isFormValid || isSubmitting"
+        >
+          <i class="fas fa-paper-plane" v-if="!isSubmitting"></i>
+          <i class="fas fa-spinner fa-spin" v-if="isSubmitting"></i>
+          {{ isSubmitting ? 'Memproses...' : 'Submit Pesanan' }}
+        </button>
+
+        <div v-if="!isFormValid && formTouched" class="validation-message">
+          <i class="fas fa-info-circle"></i> Harap lengkapi semua field yang
+          diperlukan dengan benar
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Informasi Tambahan -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fas fa-info-circle"></i> Informasi Pemesanan
+      </h3>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <h4 class="info-title">
+            <i class="fas fa-shipping-fast"></i> Proses Pengiriman
+          </h4>
+          <ul class="info-list">
+            <li>
+              <i class="fas fa-check-circle success-icon"></i>
+              Pesanan akan diproses dalam 1-2 hari kerja
+            </li>
+            <li>
+              <i class="fas fa-check-circle success-icon"></i>
+              Pengiriman menggunakan ekspedisi terpercaya
+            </li>
+            <li>
+              <i class="fas fa-check-circle success-icon"></i>
+              Anda akan mendapatkan nomor tracking via email
+            </li>
+            <li>
+              <i class="fas fa-check-circle success-icon"></i>
+              Bahan ajar dikirim ke alamat UT Daerah terpilih
+            </li>
+          </ul>
+        </div>
+        <div class="form-group">
+          <h4 class="info-title"><i class="fas fa-headset"></i> Bantuan</h4>
+          <ul class="info-list">
+            <li>
+              <i class="fas fa-phone primary-icon"></i>
+              Hubungi UT Daerah terdekat untuk bantuan
+            </li>
+            <li>
+              <i class="fas fa-envelope primary-icon"></i>
+              Email: sitta@ut.ac.id
+            </li>
+            <li>
+              <i class="fas fa-phone-alt primary-icon"></i>
+              Telepon: (021) 1234-5678
+            </li>
+            <li>
+              <i class="fas fa-clock primary-icon"></i>
+              Jam operasional: Senin-Jumat, 08:00-16:00
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
