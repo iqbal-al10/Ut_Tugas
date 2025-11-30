@@ -48,7 +48,7 @@
       </div>
     </template>
 
-    <!-- External Templates akan diload via JavaScript -->
+    <!-- External Templates -->
     <template id="tpl-stock-table"></template>
     <template id="tpl-do-tracking"></template>
     <template id="tpl-order-form"></template>
@@ -60,7 +60,12 @@
           <div class="login-header">
             <div class="logo">
               <div class="logo-icon">
-                <i class="fas fa-graduation-cap"></i>
+                <img
+                  src="/assets/img/Logo_Universitas_Terbuka.svg.png"
+                  alt="UT Logo"
+                  width="100%"
+                  height="100%"
+                />
               </div>
               <h1>SITTA UT</h1>
             </div>
@@ -193,7 +198,12 @@
           <div class="header-container">
             <div class="logo">
               <div class="logo-icon">
-                <i class="fas fa-graduation-cap"></i>
+                <img
+                  src="/assets/img/Logo_Universitas_Terbuka.svg.png"
+                  alt="UT Logo"
+                  width="100%"
+                  height="100%"
+                />
               </div>
               <h1>SITTA UT</h1>
             </div>
@@ -262,6 +272,8 @@
             v-else-if="currentTab === 'tracking'"
             :pengiriman-list="pengirimanList"
             :paket-data="paket"
+            :search-do="searchDo"
+            :search-nim="searchNim"
           ></do-tracking>
 
           <!-- Order Form -->
@@ -269,16 +281,19 @@
             v-else-if="currentTab === 'order'"
             :stok-data="stok"
             :upbjj-list="upbjjList"
+            :pengiriman-list="pengirimanList"
+            :paket-data="paket"
             @stok-updated="handleStokUpdated"
+            @do-created="handleDoCreated"
           ></order-form>
         </main>
       </div>
 
-      <!-- Fixed Footer -->
+      <!-- Footer -->
       <footer class="footer" v-if="isLoggedIn">
         <div class="footer-container">
-          <p>&copy; 2024 SITTA UT - Sistem Tiras dan Transaksi Bahan Ajar</p>
-          <p>Universitas Terbuka - Melayani Pendidikan untuk Semua</p>
+          <p>&copy; 2025 SITTA UT - Sistem Tiras dan Transaksi Bahan Ajar</p>
+          <p>Developed by iqbal_al</p>
         </div>
       </footer>
     </div>

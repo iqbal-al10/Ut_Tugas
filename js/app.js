@@ -111,6 +111,9 @@ const app = new Vue({
     tracking: [],
     darkMode: false,
     isLoading: true,
+    // Tambahkan data untuk DO tracking search
+    searchDo: "",
+    searchNim: "",
   },
   methods: {
     // Sistem Login yang diperbaiki
@@ -360,6 +363,50 @@ const app = new Vue({
       this.stok = updatedStok;
       this.saveDataToStorage();
       console.log("Stok updated and saved to localStorage");
+    },
+
+    // Tambahkan method untuk handle DO created
+    handleDoCreated(newDO) {
+      // Update tracking data di parent
+      this.tracking.push(newDO);
+      this.saveDataToStorage();
+      console.log("DO created and saved:", newDO);
+
+      // Show notification
+      this.showNotification(
+        "Delivery Order berhasil dibuat secara otomatis",
+        "success"
+      );
+    },
+
+    // Method untuk show notification
+    showNotification(message, type = "info") {
+      // Create notification element
+      const notification = document.createElement("div");
+      notification.className = `notification notification-${type} slide-down`;
+      notification.innerHTML = `
+        <i class="fas fa-${
+          type === "success"
+            ? "check"
+            : type === "error"
+            ? "exclamation-triangle"
+            : "info"
+        }-circle"></i>
+        <span>${message}</span>
+      `;
+
+      // Add to body
+      document.body.appendChild(notification);
+
+      // Remove after 3 seconds
+      setTimeout(() => {
+        notification.classList.add("slide-up");
+        setTimeout(() => {
+          if (notification.parentNode) {
+            notification.parentNode.removeChild(notification);
+          }
+        }, 300);
+      }, 3000);
     },
 
     toggleDarkMode() {

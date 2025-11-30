@@ -12,8 +12,18 @@ Vue.component("order-form", {
       required: true,
       default: () => [],
     },
+    pengirimanList: {
+      type: Array,
+      required: true,
+      default: () => [],
+    },
+    paketData: {
+      type: Array,
+      required: true,
+      default: () => [],
+    },
   },
-  emits: ["stok-updated"],
+  emits: ["stok-updated", "do-created"],
   data() {
     return {
       order: {
@@ -26,6 +36,7 @@ Vue.component("order-form", {
       },
       selectedMataKuliah: null,
       successMessage: "",
+      doNumber: "",
       errors: {},
       isSubmitting: false,
       formTouched: false,
@@ -123,6 +134,30 @@ Vue.component("order-form", {
       }
     },
 
+    generateDoNumber() {
+      const year = new Date().getFullYear();
+      const storedData = localStorage.getItem("sittaData");
+      let sequence = 1;
+
+      if (storedData) {
+        const data = JSON.parse(storedData);
+        if (data.tracking && data.tracking.length > 0) {
+          const highestSequence = data.tracking.reduce((max, doItem) => {
+            const doNumber = Object.keys(doItem)[0];
+            const match = doNumber.match(/DO(\d+)-(\d+)/);
+            if (match) {
+              const seq = parseInt(match[2]);
+              return seq > max ? seq : max;
+            }
+            return max;
+          }, 0);
+          sequence = highestSequence + 1;
+        }
+      }
+
+      return `DO${year}-${sequence.toString().padStart(4, "0")}`;
+    },
+
     async submitOrder() {
       if (!this.isFormValid) {
         this.showNotification(
@@ -137,6 +172,9 @@ Vue.component("order-form", {
       try {
         // Simulate API call
         await new Promise((resolve) => setTimeout(resolve, 2000));
+
+        // Generate DO Number
+        this.doNumber = this.generateDoNumber();
 
         // Update stock in localStorage
         const storedData = localStorage.getItem("sittaData");
@@ -157,13 +195,39 @@ Vue.component("order-form", {
             return item;
           });
 
+          // Create new DO entry
+          const newDO = {
+            [this.doNumber]: {
+              nim: this.order.nim,
+              nama: this.order.nama,
+              status: "Diproses",
+              ekspedisi: this.pengirimanList[0]?.nama || "Reguler (3-5 hari)",
+              tanggalKirim: new Date().toISOString().split("T")[0],
+              paket: `CUSTOM-${this.order.mataKuliah}`,
+              total: this.order.total,
+              perjalanan: [
+                {
+                  waktu: new Date()
+                    .toISOString()
+                    .slice(0, 19)
+                    .replace("T", " "),
+                  keterangan: `Pesanan diterima: ${this.selectedMataKuliah.judul} (${this.order.jumlah} buah)`,
+                },
+              ],
+            },
+          };
+
+          // Add to tracking data
+          data.tracking.push(newDO);
+
           localStorage.setItem("sittaData", JSON.stringify(data));
 
-          // Emit event to parent to update stock data
+          // Emit events to parent
           this.$emit("stok-updated", data.stok);
+          this.$emit("do-created", newDO);
         }
 
-        this.successMessage = `Pesanan berhasil! NIM: ${
+        this.successMessage = `Pesanan berhasil! DO: ${this.doNumber}, NIM: ${
           this.order.nim
         }, Mata Kuliah: ${this.selectedMataKuliah.judul}, Jumlah: ${
           this.order.jumlah
@@ -172,7 +236,10 @@ Vue.component("order-form", {
         // Reset form
         this.resetForm();
 
-        this.showNotification("Pesanan berhasil diproses!", "success");
+        this.showNotification(
+          `Pesanan berhasil! Nomor DO: ${this.doNumber}`,
+          "success"
+        );
 
         // Scroll to top to show success message
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -187,6 +254,20 @@ Vue.component("order-form", {
       }
     },
 
+    goToTracking() {
+      // Switch ke tab tracking
+      if (this.$root && this.$root.currentTab) {
+        this.$root.currentTab = "tracking";
+        // Set search DO number di root component
+        this.$root.searchDo = this.doNumber;
+      }
+
+      this.showNotification(
+        `Dialihkan ke halaman tracking dengan DO: ${this.doNumber}`,
+        "info"
+      );
+    },
+
     resetForm() {
       this.order = {
         nim: "",
@@ -197,6 +278,7 @@ Vue.component("order-form", {
         total: 0,
       };
       this.selectedMataKuliah = null;
+      this.doNumber = "";
       this.errors = {};
       this.formTouched = false;
     },

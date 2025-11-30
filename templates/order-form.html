@@ -14,7 +14,18 @@
       <p class="success-text">{{ successMessage }}</p>
       <p class="success-subtext">
         Terima kasih telah memesan bahan ajar di Universitas Terbuka.
+        <strong v-if="doNumber"
+          >Anda dapat melacak pesanan dengan nomor DO: {{ doNumber }}</strong
+        >
       </p>
+      <div class="form-actions" v-if="doNumber">
+        <button class="btn btn-primary" @click="goToTracking">
+          <i class="fas fa-shipping-fast"></i> Lacak Pesanan Ini
+        </button>
+        <button class="btn btn-outline" @click="doNumber = ''">
+          <i class="fas fa-times"></i> Tutup
+        </button>
+      </div>
     </div>
   </div>
 
@@ -290,15 +301,15 @@
             </li>
             <li>
               <i class="fas fa-envelope primary-icon"></i>
-              Email: sitta@ut.ac.id
+              Email: iqbal.alhuda1007@gmail.com
             </li>
             <li>
               <i class="fas fa-phone-alt primary-icon"></i>
-              Telepon: (021) 1234-5678
+              Telepon: 085710379820
             </li>
             <li>
               <i class="fas fa-clock primary-icon"></i>
-              Jam operasional: Senin-Jumat, 08:00-16:00
+              Jam operasional: Senin-Jumat, 09:00-17:00
             </li>
           </ul>
         </div>
